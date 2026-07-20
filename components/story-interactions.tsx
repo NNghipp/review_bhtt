@@ -1,13 +1,12 @@
 "use client";
-import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
+import { useRef, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import type { ActionResult } from "@/lib/validation";
 
 export function LiveRating({storyId,initialScore}:{storyId:string;initialScore:number}) {
   const [score,setScore]=useState(initialScore); const [saved,setSaved]=useState(initialScore); const [toast,setToast]=useState(""); const [pending,startTransition]=useTransition();
-  useEffect(()=>{const stored=sessionStorage.getItem("rating-toast");if(stored){setToast(stored);sessionStorage.removeItem("rating-toast");const timer=setTimeout(()=>setToast(""),2400);return()=>clearTimeout(timer)}},[]);
   function rate(next:number){const previous=saved;setScore(next);setToast("Đang cập nhật điểm…");startTransition(async()=>{try{const response=await fetch("/api/ratings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({storyId,score:next})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message);const message=`Đã cập nhật điểm ${next}/5`;setSaved(next);setToast(message);setTimeout(()=>setToast(""),2400)}catch(error){setScore(previous);setToast(error instanceof Error?error.message:"Không thể lưu điểm.")}})}
-  return <section className="your-rating" aria-live="polite"><h3>Điểm của bạn</h3><div className="half-star-rating">{[1,2,3,4,5].map(star=>{const halfScore=star===1?1:star-.5;return <span className="half-star" style={{"--fill":`${Math.max(0,Math.min(1,score-(star-1)))*100}%`} as CSSProperties} key={star}><span aria-hidden="true">★</span><button type="button" onClick={()=>rate(halfScore)} disabled={pending} aria-label={`Chấm ${halfScore} sao`}/><button type="button" onClick={()=>rate(star)} disabled={pending} aria-label={`Chấm ${star} sao`}/></span>})}</div><small>{pending?"Đang lưu…":score?`Bạn đã chấm ${score}/5`:"Chọn số sao phù hợp"}</small>{toast&&<div className="update-toast">✓ {toast}</div>}</section>;
+  return <section className="your-rating" aria-live="polite"><h3>Điểm của bạn</h3><div className="half-star-rating">{[1,2,3,4,5].map(star=>{const halfScore=star-.5;return <span className="half-star" style={{"--fill":`${Math.max(0,Math.min(1,score-(star-1)))*100}%`} as CSSProperties} key={star}><span aria-hidden="true">★</span>{star>1&&<button type="button" onClick={()=>rate(halfScore)} disabled={pending} aria-label={`Chấm ${halfScore} sao`}/>}<button type="button" className={star===1?"full-star-hitbox":undefined} onClick={()=>rate(star)} disabled={pending} aria-label={`Chấm ${star} sao`}/></span>})}</div><small>{pending?"Đang lưu…":score?`Bạn đã chấm ${score}/5`:"Chọn số sao phù hợp"}</small>{toast&&<div className="update-toast">✓ {toast}</div>}</section>;
 }
 
 export function HelpfulButton({reviewId,initialCount,initialActive,action}:{reviewId:string;initialCount:number;initialActive:boolean;action:(reviewId:string)=>Promise<{active:boolean;count:number}>}) {
