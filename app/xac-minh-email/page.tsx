@@ -1,0 +1,1 @@
+import Link from "next/link"; export default function Page(){return <section className="page-wrap success-page"><div>✉</div><h1>Kiểm tra email của bạn</h1><p>Chúng tôi đã gửi liên kết xác minh. Sau khi xác minh, bạn có thể đăng nhập và tham gia cộng đồng.</p><Link className="btn primary" href="/dang-nhap">Về trang đăng nhập</Link></section>}

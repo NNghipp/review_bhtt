@@ -1,0 +1,3 @@
+import { createClient } from "@/lib/supabase/server"; import { redirect } from "next/navigation";
+async function update(formData:FormData){'use server';const password=String(formData.get('password'));if(password.length<8)return;const s=await createClient();await s.auth.updateUser({password});redirect('/tai-khoan/ho-so')}
+export default function Page(){return <section className="page-wrap form-page"><div className="page-title"><h1>Đặt lại mật khẩu</h1></div><form action={update}><label>Mật khẩu mới<input name="password" type="password" minLength={8} required/></label><button className="btn primary">Cập nhật mật khẩu</button></form></section>}

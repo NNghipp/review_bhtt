@@ -1,0 +1,2 @@
+import Link from "next/link"; import { createClient } from "@/lib/supabase/server";
+export default async function Page(){const s=await createClient();const {data}=await s.from('stories').select('*').order('created_at',{ascending:false});return <section className="page-wrap admin-page"><div className="page-title"><h1>Quản lý truyện</h1></div><div className="admin-list">{data?.map(x=><Link href={`/truyen/${x.slug}`} key={x.id}><strong>{x.title}</strong><span>{x.author_name}</span><em>{x.moderation_status}</em></Link>)}</div></section>}

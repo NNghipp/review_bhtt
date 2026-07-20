@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+const statuses=["want_to_read","reading","completed","dropped"] as const;
+export async function POST(request:Request){const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({success:false,message:"Vui lòng đăng nhập."},{status:401});const body=await request.json();if(typeof body.storyId!=="string"||!statuses.includes(body.readingStatus))return NextResponse.json({success:false,message:"Trạng thái không hợp lệ."},{status:400});const {data,error}=await supabase.from("user_story_states").upsert({user_id:user.id,story_id:body.storyId,reading_status:body.readingStatus,is_favorite:Boolean(body.favorite)}).select("reading_status,is_favorite").single();if(error)return NextResponse.json({success:false,message:error.message},{status:400});return NextResponse.json({success:true,data})}

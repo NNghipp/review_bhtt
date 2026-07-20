@@ -1,0 +1,2 @@
+import Link from "next/link"; import { requireAdmin } from "@/lib/auth";
+export default async function Layout({children}:{children:React.ReactNode}){await requireAdmin();return <div className="admin-shell"><aside><h2>Quản trị</h2><Link href="/admin">Tổng quan</Link><Link href="/admin/de-xuat">Đề xuất</Link><Link href="/admin/bao-cao">Báo cáo</Link><Link href="/admin/truyen">Truyện</Link><Link href="/admin/nguoi-dung">Người dùng</Link></aside><div>{children}</div></div>}
