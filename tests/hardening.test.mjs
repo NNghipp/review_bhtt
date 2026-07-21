@@ -1,0 +1,7 @@
+import test from "node:test";import assert from "node:assert/strict";import {readFile} from "node:fs/promises";
+const read=(path)=>readFile(new URL(path,import.meta.url),"utf8");
+test("hardening migration exposes safe rate limit and view RPCs",async()=>{const sql=await read("../supabase/migrations/202607220001_production_hardening.sql");assert.match(sql,/consume_rate_limit/);assert.match(sql,/record_story_view/);assert.match(sql,/interval '30 minutes'/);assert.match(sql,/revoke all.+anon/s)});
+test("mutation limits match the production policy",async()=>{const source=await read("../lib/security.ts");for(const expected of ["rating:[30,3600]","helpful:[60,3600]","review:[5,3600]","report:[10,86400]","submission:[5,86400]","upload:[20,86400]"])assert.match(source,new RegExp(expected.replace(/[\[\]]/g,"\\$&")))});
+test("Turnstile fails closed in production",async()=>{const source=await read("../lib/security.ts");assert.match(source,/NODE_ENV!=="production"/);assert.match(source,/siteverify/)});
+test("rating API checks verification suspension and rate limit",async()=>{const source=await read("../app/api/ratings/route.ts");assert.match(source,/email_confirmed_at/);assert.match(source,/is_suspended/);assert.match(source,/status:429/)});
+test("security headers include CSP and HSTS",async()=>{const source=await read("../next.config.ts");assert.match(source,/Content-Security-Policy/);assert.match(source,/Strict-Transport-Security/)});

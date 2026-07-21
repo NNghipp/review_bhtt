@@ -17,4 +17,4 @@ export const submissionSchema = z.object({
   alternativeTitles: z.string().trim().max(1000).optional(), summary: z.string().trim().min(20).max(5000),
   releaseStatus: z.enum(["ongoing","completed","hiatus","unknown"]), contentWarning: z.string().trim().max(2000).optional(), tags: z.string().trim().max(1000).optional(),
 });
-export type ActionResult<T = undefined> = { success: boolean; data?: T; message?: string; fieldErrors?: Record<string,string[]> };
+export type ActionResult<T = undefined> = { success: boolean; data?: T; message?: string; fieldErrors?: Record<string,string[]>; retryAfter?: number };

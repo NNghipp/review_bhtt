@@ -2,24 +2,11 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { credentialsSchema, signupSchema, type ActionResult } from "@/lib/validation";
-
-export async function signIn(_:ActionResult, formData:FormData): Promise<ActionResult> {
-  const parsed = credentialsSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { success:false, fieldErrors:parsed.error.flatten().fieldErrors };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { success:false, message:"Email hoặc mật khẩu không chính xác." };
-  redirect("/tai-khoan/ho-so");
-}
-export async function signUp(_:ActionResult, formData:FormData): Promise<ActionResult> {
-  const parsed = signupSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { success:false, fieldErrors:parsed.error.flatten().fieldErrors };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({ email:parsed.data.email,password:parsed.data.password,options:{ emailRedirectTo:`${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,data:{username:parsed.data.username,display_name:parsed.data.displayName} } });
-  if (error) return { success:false, message:error.message };
-  redirect("/xac-minh-email");
-}
-export async function signOut() { const supabase=await createClient(); await supabase.auth.signOut(); redirect("/"); }
-export async function requestPasswordReset(_:ActionResult,formData:FormData):Promise<ActionResult>{ const email=String(formData.get("email")??""); const supabase=await createClient(); await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/dat-lai-mat-khau`}); return {success:true,message:"Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi."}; }
-export async function signInWithGoogle(){ const supabase=await createClient(); const {data}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:`${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`}}); if(data.url) redirect(data.url); }
+import { consumeAnonymousLimit, verifyTurnstile } from "@/lib/security";
+function safeReturnTo(value:FormDataEntryValue|null){const path=String(value??"");return path.startsWith("/")&&!path.startsWith("//")?path:"/tai-khoan/ho-so"}
+export async function signIn(_:ActionResult,formData:FormData):Promise<ActionResult>{const parsed=credentialsSchema.safeParse(Object.fromEntries(formData));if(!parsed.success)return{success:false,fieldErrors:parsed.error.flatten().fieldErrors};const limited=await consumeAnonymousLimit(parsed.data.email,"auth_signin",10,3600);if(!limited.success)return limited;const supabase=await createClient();const {data,error}=await supabase.auth.signInWithPassword(parsed.data);if(error)return{success:false,message:"Email hoặc mật khẩu không chính xác."};const {data:profile}=await supabase.from("profiles").select("is_suspended").eq("id",data.user.id).single();if(profile?.is_suspended){await supabase.auth.signOut();return{success:false,message:"Tài khoản đang bị khóa. Vui lòng liên hệ quản trị viên."}}redirect(safeReturnTo(formData.get("returnTo")))}
+export async function signUp(_:ActionResult,formData:FormData):Promise<ActionResult>{const parsed=signupSchema.safeParse(Object.fromEntries(formData));if(!parsed.success)return{success:false,fieldErrors:parsed.error.flatten().fieldErrors};const limited=await consumeAnonymousLimit(parsed.data.email,"auth_signup",5,86400);if(!limited.success)return limited;if(!await verifyTurnstile(String(formData.get("cf-turnstile-response")??"")))return{success:false,message:"Không thể xác minh bạn là người dùng thật."};const supabase=await createClient();const {error}=await supabase.auth.signUp({email:parsed.data.email,password:parsed.data.password,options:{emailRedirectTo:`${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,data:{username:parsed.data.username,display_name:parsed.data.displayName}}});if(error)return{success:false,message:error.code==="user_already_exists"?"Email này đã được sử dụng.":"Không thể tạo tài khoản lúc này."};redirect("/xac-minh-email")}
+export async function signOut(){const supabase=await createClient();await supabase.auth.signOut();redirect("/")}
+export async function requestPasswordReset(_:ActionResult,formData:FormData):Promise<ActionResult>{const parsed=credentialsSchema.pick({email:true}).safeParse({email:formData.get("email")});if(!parsed.success)return{success:false,fieldErrors:parsed.error.flatten().fieldErrors};const limited=await consumeAnonymousLimit(parsed.data.email,"auth_reset",5,86400);if(!limited.success)return limited;if(!await verifyTurnstile(String(formData.get("cf-turnstile-response")??"")))return{success:false,message:"Không thể xác minh yêu cầu."};const supabase=await createClient();await supabase.auth.resetPasswordForEmail(parsed.data.email,{redirectTo:`${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/dat-lai-mat-khau`});return{success:true,message:"Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi."}}
+export async function signInWithGoogle(){const supabase=await createClient();const {data}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:`${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`}});if(data.url)redirect(data.url)}
 export async function requestPasswordResetAction(_:ActionResult,formData:FormData){await requestPasswordReset({success:false},formData)}

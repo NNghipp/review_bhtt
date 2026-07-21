@@ -1,0 +1,1 @@
+export default function Loading(){return <section className="page-wrap" aria-busy="true"><div className="page-title"><h1>Đang tải thư viện…</h1></div><div className="story-grid wide">{[1,2,3,4,5,6].map(item=><div className="story-card skeleton-card" key={item}/>)}</div></section>}

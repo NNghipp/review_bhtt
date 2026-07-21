@@ -1,0 +1,1 @@
+export default function Loading(){return <section className="page-wrap" aria-busy="true"><div className="page-title"><h1>Đang tải dữ liệu quản trị…</h1></div><div className="skeleton-list"/></section>}

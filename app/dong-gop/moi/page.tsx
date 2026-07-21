@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireViewer } from "@/lib/auth";
 import { createSubmissionAction as createSubmission } from "@/app/actions/content";
 import { TagInput } from "@/components/tag-input";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 export const metadata: Metadata = { title: "Đề xuất truyện", robots: { index: false, follow: false } };
 
@@ -21,7 +22,7 @@ export default async function Page() {
         <label>Thẻ nội dung<TagInput /></label>
         <label>Cảnh báo nội dung<textarea name="contentWarning" rows={4}/></label>
       </fieldset>
-      <button className="btn primary">Gửi đề xuất</button>
+      <TurnstileWidget/><button className="btn primary">Gửi đề xuất</button>
     </form>
   </section>;
 }

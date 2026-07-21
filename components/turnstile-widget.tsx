@@ -1,0 +1,2 @@
+import Script from "next/script";
+export function TurnstileWidget(){const key=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;if(!key)return process.env.NODE_ENV==="development"?<input type="hidden" name="cf-turnstile-response" value="development-bypass"/>:null;return <><Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive"/><div className="cf-turnstile" data-sitekey={key} data-theme="light"/></>}

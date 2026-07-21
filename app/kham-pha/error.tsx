@@ -1,0 +1,1 @@
+"use client";export default function ErrorPage({reset}:{reset:()=>void}){return <section className="page-wrap empty"><div>!</div><h1>Không thể tải thư viện</h1><p>Đã có lỗi tạm thời. Vui lòng thử lại.</p><button className="btn primary" onClick={reset}>Thử lại</button></section>}

@@ -4,19 +4,22 @@ export type StorySummary = { id:string; slug:string; title:string; author_name:s
 export async function listStories(options: { query?:string; sort?:string; limit?:number } = {}): Promise<StorySummary[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const supabase = await createClient();
-  let query = supabase.from("stories").select("id,slug,title,author_name,cover_path,release_status,approved_at").eq("moderation_status","approved").limit(options.limit ?? 24);
-  if (options.query) query = query.or(`title.ilike.%${options.query}%,author_name.ilike.%${options.query}%`);
-  query = query.order(options.sort === "rating" ? "approved_at" : "approved_at", { ascending:false });
+  const query = supabase.from("stories").select("id,slug,title,alternative_titles,author_name,cover_path,release_status,approved_at").eq("moderation_status","approved").order("approved_at",{ascending:false}).limit(200);
   const { data, error } = await query;
   if (error || !data?.length) return [];
   const { data: stats } = await supabase.from("story_public_stats").select("id,rating_average,rating_count,review_count").in("id", data.map((story) => story.id));
   const statsById = new Map((stats ?? []).map((item:any) => [item.id, item]));
-  return data.map((story:any) => ({
+  let result=data.map((story:any) => ({
     ...story,
     rating_average: Number(statsById.get(story.id)?.rating_average ?? 0),
     rating_count: Number(statsById.get(story.id)?.rating_count ?? 0),
     review_count: Number(statsById.get(story.id)?.review_count ?? 0),
   }));
+  if(options.query){const normalize=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").toLowerCase();const term=normalize(options.query);result=result.filter((story:any)=>normalize(`${story.title} ${story.author_name} ${(story.alternative_titles??[]).join(" ")}`).includes(term))}
+  if(options.sort==="rating")result=result.filter((story:any)=>story.rating_count>=5).sort((a:any,b:any)=>b.rating_average-a.rating_average||b.rating_count-a.rating_count);
+  if(options.sort==="reviews")result=result.sort((a:any,b:any)=>b.review_count-a.review_count);
+  if(options.sort==="hot"){const {data:hot}=await supabase.rpc("hot_stories",{days:7,result_limit:100});const rank=new Map<string,number>((hot??[]).map((item:any,index:number)=>[String(item.story_id),index]));result=result.filter((story:any)=>rank.has(story.id)).sort((a:any,b:any)=>(rank.get(a.id)??999)-(rank.get(b.id)??999))}
+  return result.slice(0,options.limit??24);
 }
 export async function getStory(slug:string) {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return null;

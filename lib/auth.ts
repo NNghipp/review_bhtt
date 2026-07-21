@@ -19,3 +19,9 @@ export async function requireAdmin() {
   if (viewer.profile?.role !== "admin") redirect("/");
   return viewer;
 }
+export async function requireWritableViewer(returnTo="/tai-khoan/ho-so"){
+  const viewer=await requireViewer(returnTo);
+  if(viewer.profile?.is_suspended)redirect("/tai-khoan/cai-dat?blocked=1");
+  if(!viewer.user.email_confirmed_at)redirect(`/xac-minh-email?returnTo=${encodeURIComponent(returnTo)}`);
+  return viewer;
+}

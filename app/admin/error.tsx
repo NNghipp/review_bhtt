@@ -1,0 +1,1 @@
+"use client";export default function ErrorPage({reset}:{reset:()=>void}){return <section className="page-wrap empty"><div>!</div><h1>Không thể tải dữ liệu quản trị</h1><button className="btn primary" onClick={reset}>Thử lại</button></section>}
